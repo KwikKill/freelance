@@ -1,0 +1,7 @@
+freelance.somi.{$WEBSITE_HOST} {
+	import cors
+
+	root * /srv/infra/volumes/freelance
+	try_files {path} /index.html
+	file_server
+}
