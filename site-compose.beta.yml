@@ -1,0 +1,15 @@
+services:
+  freelance:
+    build:
+      context: ./freelance
+      dockerfile: Dockerfile.dev
+    image: site/freelance
+    restart: unless-stopped
+    environment:
+      - VITE_WEBSITE_HOST=freelance.somi.${WEBSITE_HOST}
+    volumes:
+      - ./freelance:/src
+    expose:
+      - "5173"
+    networks:
+      - sites
