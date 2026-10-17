@@ -433,7 +433,7 @@
             <div class="button-shine"></div>
           </a>
           <a
-            href="/CV-Gabriel-Blaisot.pdf"
+            href="https://gabriel.blaisot.org/CV-Gabriel-Blaisot.pdf"
             target="_blank"
             rel="noopener noreferrer"
             class="about-button secondary"
