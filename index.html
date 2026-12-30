@@ -16,6 +16,16 @@
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#14120d" />
+    <script>
+      // Weather of the street, known before the first paint so that the page opens in the right colours:
+      // snow all December. Rain needs the forecast, read later in src/weather.js.
+      // To preview one, add ?meteo=neige, ?meteo=pluie or ?meteo=soleil to the address.
+      {
+        const preview = { neige: 'snow', pluie: 'rain', soleil: 'clear' }[new URLSearchParams(location.search).get('meteo')]
+        const weather = preview || (new Date().getMonth() === 11 && 'snow')
+        if (weather) document.documentElement.dataset.weather = weather
+      }
+    </script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",

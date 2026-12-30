@@ -1,7 +1,31 @@
 freelance.somi.{$WEBSITE_HOST} {
 	import cors
 
+	# Forecast for the weather of the street (src/weather.js). It goes through this server,
+	# so that MET Norway does not get the visitors' addresses. Its terms ask for a User-Agent naming the site.
+	handle /meteo.json {
+		rewrite * /weatherapi/locationforecast/2.0/compact?lat=48.11&lon=-1.68
+		reverse_proxy https://api.met.no {
+			header_up Host {upstream_hostport}
+			header_up User-Agent "https://freelance.somi.{$WEBSITE_HOST}"
+			header_up -X-Forwarded-For
+			header_up -Referer
+			header_up -Cookie
+		}
+	}
+
 	root * /srv/infra/volumes/freelance
-	try_files {path} /index.html
-	file_server
+	handle {
+		# The names of these files change with their content: no need to ask for them again.
+		@assets {
+			path /assets/*
+			file
+		}
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} /index.html
+		file_server
+	}
+
+	# Compress text responses: the 3D script goes from 584 kB to about 160 kB.
+	encode zstd gzip
 }

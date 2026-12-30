@@ -3,13 +3,14 @@
 defineProps({
   id: { type: String, required: true },
   label: { type: String, required: true },
+  short: { type: String, default: '' }, // name in the plan of the street, when the label is too long
   color: { type: String, required: true },
   wide: Boolean,
 })
 </script>
 
 <template>
-  <section :id="id" class="stop" :data-label="label">
+  <section :id="id" class="stop" :data-label="label" :data-short="short || label" :data-color="color">
     <div class="panel" :class="{ wide }" :style="{ '--stripe': color }">
       <div class="awning" />
       <div class="content">
@@ -92,11 +93,6 @@ defineProps({
   background: var(--stripe);
 }
 
-.content :deep(.price) {
-  margin-top: 18px;
-  font: 400 30px/1.1 var(--title);
-}
-
 @media (max-width: 820px) {
   .stop,
   .stop:first-child {
@@ -110,7 +106,7 @@ defineProps({
   }
 
   .stop:not(:first-child) {
-    scroll-margin-top: -28vh;
+    scroll-margin-top: -34vh;
   }
 
   .panel,

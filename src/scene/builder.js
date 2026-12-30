@@ -1,25 +1,80 @@
 import * as THREE from 'three'
-import { GROUND } from './palette'
+import { groundFor } from './palette'
 import { LOGO_PIECES } from './logo'
 
 export const TAU = Math.PI * 2
 const WHITE = '#fffaf0'
 const DARK = '#26313f'
 
+// Soft round light, brighter in the middle
+function glowTexture() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 256
+  const context = canvas.getContext('2d')
+  const gradient = context.createRadialGradient(128, 128, 0, 128, 128, 128)
+  gradient.addColorStop(0, 'rgba(255, 214, 130, 1)')
+  gradient.addColorStop(0.35, 'rgba(255, 196, 96, 0.35)')
+  gradient.addColorStop(1, 'rgba(255, 180, 80, 0)')
+  context.fillStyle = gradient
+  context.fillRect(0, 0, 256, 256)
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  return texture
+}
+
 // Building blocks of the street. Every helper takes the parent first, then sizes, then x, y, z.
 // y is the bottom of boxes and cylinders, and the centre of spheres.
-export function createBuilder(scene) {
+export function createBuilder(scene, weather) {
+  const ground = groundFor(weather)
+  const snow = weather === 'snow'
   const materials = new Map()
   const paint = (color) => {
     if (color.isMaterial) return color
-    if (!materials.has(color)) materials.set(color, new THREE.MeshStandardMaterial({ color, roughness: 0.85 }))
+    if (!materials.has(color)) materials.set(color, new THREE.MeshLambertMaterial({ color }))
     return materials.get(color)
   }
 
   // Lit at night: see street.js
-  const glass = new THREE.MeshStandardMaterial({ color: '#7fb4c9', emissive: '#ffcf70', emissiveIntensity: 0, roughness: 0.3 })
-  const shopWindow = new THREE.MeshStandardMaterial({ color: '#fff0c4', emissive: '#ffc65a', emissiveIntensity: 0.12 })
-  const bulb = new THREE.MeshStandardMaterial({ color: '#fff6da', emissive: '#ffd98a', emissiveIntensity: 0 })
+  const glass = new THREE.MeshLambertMaterial({ color: '#7fb4c9', emissive: '#ffcf70', emissiveIntensity: 0 })
+  const shopWindow = new THREE.MeshLambertMaterial({ color: '#fff0c4', emissive: '#ffc65a', emissiveIntensity: 0.12 })
+  const bulb = new THREE.MeshLambertMaterial({ color: '#fff6da', emissive: '#ffd98a', emissiveIntensity: 0 })
+  const glowOptions = { map: glowTexture(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }
+  const halo = new THREE.SpriteMaterial(glowOptions)
+  const groundGlow = new THREE.MeshBasicMaterial(glowOptions)
+
+  // Paving stones on the top of a box, drawn once and repeated
+  function cobbles(mesh) {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 512
+    const context = canvas.getContext('2d')
+    const base = new THREE.Color(ground.pavement)
+    const tone = (light) => `#${base.clone().offsetHSL(0, 0, light).getHexString()}`
+    context.fillStyle = tone(snow ? -0.045 : -0.1)
+    context.fillRect(0, 0, 512, 512)
+    for (let row = 0; row < 8; row++) {
+      for (let i = -1; i < 6; i++) {
+        const shade = (((i + 6) % 6) * 7 + row * 5) % 6
+        context.fillStyle = tone((shade - 3) * (snow ? 0.004 : 0.013))
+        context.beginPath()
+        context.roundRect(i * 85.34 + (row % 2) * 42.67 + 3, row * 64 + 3, 79, 58, 12)
+        context.fill()
+      }
+    }
+    const map = new THREE.CanvasTexture(canvas)
+    map.colorSpace = THREE.SRGBColorSpace
+    map.wrapS = map.wrapT = THREE.RepeatWrapping
+    map.repeat.set(mesh.scale.x / 4.5, mesh.scale.z / 4.5)
+    map.anisotropy = 8
+    const side = mesh.material
+    mesh.material = [side, side, new THREE.MeshLambertMaterial({ map }), side, side, side]
+  }
+
+  // Same sizes, same geometry: there are hundreds of flowers, fruits and poles.
+  const geometries = new Map()
+  const shared = (key, create) => {
+    if (!geometries.has(key)) geometries.set(key, create())
+    return geometries.get(key)
+  }
 
   const unitBox = new THREE.BoxGeometry(1, 1, 1)
   const place = (parent, mesh, x, y, z) => {
@@ -42,9 +97,9 @@ export function createBuilder(scene) {
     return mesh
   }
   const cylinder = (parent, top, bottom, h, x, y, z, color, sides = 16) =>
-    place(parent, new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, h, sides), paint(color)), x, y + h / 2, z)
+    place(parent, new THREE.Mesh(shared(`${top} ${bottom} ${h} ${sides}`, () => new THREE.CylinderGeometry(top, bottom, h, sides)), paint(color)), x, y + h / 2, z)
   const ball = (parent, radius, x, y, z, color) =>
-    place(parent, new THREE.Mesh(new THREE.IcosahedronGeometry(radius, 2), paint(color)), x, y, z)
+    place(parent, new THREE.Mesh(shared(radius, () => new THREE.IcosahedronGeometry(radius, 2)), paint(color)), x, y, z)
 
   function sign(parent, text, width, x, y, z, background) {
     const canvas = document.createElement('canvas')
@@ -65,7 +120,7 @@ export function createBuilder(scene) {
     const map = new THREE.CanvasTexture(canvas)
     map.colorSpace = THREE.SRGBColorSpace
     map.anisotropy = 8
-    const material = new THREE.MeshStandardMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.12 })
+    const material = new THREE.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.12 })
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, 1.15), material)
     mesh.position.set(x, y, z)
     parent.add(mesh)
@@ -98,16 +153,70 @@ export function createBuilder(scene) {
     return geometry
   }
 
+  // December: lights above the sign, and a fir tree
+  const lights = ['#ffd35c', '#ff6a55', '#7fd6a0'].map((color) => new THREE.Color(color))
+  function garland(parent, width) {
+    const count = Math.round(width * 3.8)
+    const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.11, 1), new THREE.MeshBasicMaterial(), count)
+    const matrix = new THREE.Matrix4()
+    for (let i = 0; i < count; i++) {
+      const t = i / (count - 1)
+      const sag = Math.abs(Math.sin(t * Math.PI * Math.round(width / 1.8)))
+      mesh.setMatrixAt(i, matrix.setPosition((t - 0.5) * (width - 0.2), 4.5 - 0.28 * sag, 3.4))
+      mesh.setColorAt(i, lights[i % 3])
+    }
+    parent.add(mesh)
+  }
+  function fir(x, z) {
+    const g = group(x, 0, z)
+    cylinder(g, 0.14, 0.16, 0.6, 0, 0, 0, '#7a5a3c')
+    for (const [radius, height, y] of [[1.05, 1.5, 1.1], [0.8, 1.3, 2], [0.52, 1.1, 2.8]]) {
+      place(g, new THREE.Mesh(new THREE.ConeGeometry(radius, height, 12), paint('#2f7a48')), 0, y, 0)
+    }
+    ball(g, 0.17, 0, 3.45, 0, '#f0c419')
+  }
+
+  // Half-timbered front, as in the old streets of Rennes. One mesh for all the beams of a house.
+  function timberFrame(parent, width, floors, color) {
+    const beams = [] // [width, height, x, bottom, tilt]
+    const count = Math.floor(width / 2.7)
+    for (let floor = 0; floor < floors; floor++) {
+      const y = 4.4 + floor * 3
+      beams.push([width, 0.24, 0, y], [width, 0.16, 0, y + 0.52], [width, 0.2, 0, y + 2.76])
+      for (const side of [-1, 1]) beams.push([0.22, 3, side * (width / 2 - 0.11), y])
+      for (let i = 0; i <= count; i++) beams.push([0.16, 3, (i - count / 2) * 2.7, y])
+      for (let i = 0; i < count; i++) {
+        for (const side of [-1, 1]) beams.push([0.1, 0.62, (i - (count - 1) / 2) * 2.7 + side * 0.5, y + 0.1, side * 0.7])
+      }
+    }
+    const mesh = place(parent, new THREE.InstancedMesh(unitBox, paint(color), beams.length), 0, 0, 0)
+    const beam = new THREE.Object3D()
+    beams.forEach(([w, h, x, y, tilt = 0], i) => {
+      beam.position.set(x, y + h / 2, 3.03)
+      beam.rotation.z = tilt
+      beam.scale.set(w, h, 0.16)
+      beam.updateMatrix()
+      mesh.setMatrixAt(i, beam.matrix)
+    })
+  }
+
   // Returns the group, centred on x, with its height in userData.height.
-  function house(x, { width, floors, wall, name, front, shutters }) {
+  function house(x, { width, floors, wall, name, front, shutters, timber }) {
     const g = group(x, 0, 0)
     const height = 4.4 + floors * 3
     box(g, width, height, 6, 0, 0, 0, wall)
     box(g, width, 4.3, 0.24, 0, 0, 3.05, front)
     sign(g, name, width - 0.6, 0, 3.72, 3.19, front)
     box(g, width + 0.5, 0.35, 6.6, 0, height, 0, WHITE)
-    place(g, new THREE.Mesh(roofGeometry(width + 0.3, 1.9, 6.2), paint('#4b5563')), 0, height + 0.35, 0)
+    const roof = roofGeometry(width + 0.3, 1.9, 6.2)
+    place(g, new THREE.Mesh(roof, paint('#4b5563')), 0, height + 0.35, 0)
+    if (snow) {
+      place(g, new THREE.Mesh(roof, paint('#fbfdff')), 0, height + 0.51, 0).scale.set(1.02, 1, 1.03)
+      box(g, width + 0.6, 0.2, 6.75, 0, height + 0.3, 0, '#fbfdff')
+      garland(g, width)
+    }
     box(g, 0.8, 2, 0.8, width / 2 - 1.4, height + 0.8, -0.6, '#b4593c')
+    timberFrame(g, width, floors, timber)
     const count = Math.floor(width / 2.7)
     for (let floor = 0; floor < floors; floor++) {
       for (let i = 0; i < count; i++) windowWithShutters(g, (i - (count - 1) / 2) * 2.7, 5.1 + floor * 3, shutters)
@@ -138,19 +247,36 @@ export function createBuilder(scene) {
     const g = group(x, 0, z, scale)
     cylinder(g, 0.2, 0.36, 1.25, 0, 0, 0, color)
     ball(g, 0.29, 0, 1.5, 0, '#f0c9a4')
+    if (weather === 'rain') {
+      const umbrella = ['#d93a2b', '#d8bb1a', '#2b62b8', '#2f8052'][Math.floor(Math.abs(x)) % 4]
+      cylinder(g, 0.025, 0.025, 1.3, 0.3, 1, 0.1, DARK, 6)
+      place(g, new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.42, 10), paint(umbrella)), 0.3, 2.42, 0.1)
+    }
     return g
   }
   function tree(x, z, scale = 1) {
     const g = group(x, 0, z, scale)
     cylinder(g, 0.13, 0.17, 1.9, 0, 0, 0, '#7a5a3c')
-    ball(g, 1.05, 0, 2.7, 0, GROUND.leaves)
-    ball(g, 0.75, 0.55, 3.3, 0.2, GROUND.leaves)
-    ball(g, 0.7, -0.5, 3.2, -0.1, GROUND.leaves)
+    ball(g, 1.05, 0, 2.7, 0, ground.leaves)
+    ball(g, 0.75, 0.55, 3.3, 0.2, ground.leaves)
+    ball(g, 0.7, -0.5, 3.2, -0.1, ground.leaves)
   }
   function lamp(x) {
     const g = group(x, 0, 6.4)
     cylinder(g, 0.07, 0.12, 4.2, 0, 0, 0, DARK)
     ball(g, 0.32, 0, 4.45, 0, bulb)
+    const light = new THREE.Sprite(halo)
+    light.scale.setScalar(4.6)
+    light.position.set(0, 4.45, 0.2)
+    g.add(light)
+    lightPool(x, 6.2, 8, 5)
+  }
+  // Light on the pavement, under a lamp or in front of a window
+  function lightPool(x, z, width, depth) {
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), groundGlow)
+    pool.rotation.x = -Math.PI / 2
+    pool.position.set(x, 0.04, z)
+    scene.add(pool)
   }
   function planter(x, z, color) {
     const g = group(x, 0, z)
@@ -183,14 +309,14 @@ export function createBuilder(scene) {
     g.scale.setScalar(scale)
     g.position.set(x, y, z)
     parent.add(g)
-    const disc = cylinder(g, 59, 59, 8, 0, 0, 0, new THREE.MeshStandardMaterial({ color: '#050505', roughness: 0.55 }), 72)
+    const disc = cylinder(g, 59, 59, 8, 0, 0, 0, new THREE.MeshLambertMaterial({ color: '#050505' }), 72)
     disc.rotation.x = Math.PI / 2
     disc.position.set(0, 0, -22)
-    const gold = new THREE.MeshStandardMaterial({ color: '#d8bb1a', roughness: 0.4 })
+    const gold = new THREE.MeshLambertMaterial({ color: '#d8bb1a' })
     place(g, new THREE.Mesh(new THREE.TorusGeometry(59, 2.4, 12, 72), gold), 0, 0, -19)
     // Slightly lighter than the flat logo, to stay readable in the shade.
     const pieces = logoGeometries.map(({ geometry, home }, i) => {
-      const material = new THREE.MeshStandardMaterial({ color: i < 2 ? '#8d8676' : '#f0c419', roughness: 0.4 })
+      const material = new THREE.MeshLambertMaterial({ color: i < 2 ? '#8d8676' : '#f0c419' })
       const mesh = place(g, new THREE.Mesh(geometry, material), home[0], home[1], 0)
       mesh.userData.home = home
       return mesh
@@ -198,5 +324,5 @@ export function createBuilder(scene) {
     return { group: g, pieces }
   }
 
-  return { group, box, cylinder, ball, place, paint, house, shopFront, door, awning, person, tree, lamp, planter, wheels, medallion, glass, shopWindow, bulb }
+  return { ground, cobbles, group, box, cylinder, ball, place, paint, house, shopFront, door, awning, person, tree, fir, lamp, lightPool, planter, wheels, medallion, glass, shopWindow, bulb, halo, groundGlow }
 }

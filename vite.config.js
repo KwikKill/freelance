@@ -12,6 +12,11 @@ export default defineConfig({
       launchEditor: 'code-insiders',
     }),
   ],
+  build: {
+    rollupOptions: {
+      input: ['index.html', 'mentions-legales.html', 'confidentialite.html'],
+    },
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))

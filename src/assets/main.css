@@ -6,7 +6,23 @@
   --gold: #d8bb1a;
   --line: #e5dcc6;
   --sky: #8fd3d1;
+  --grass: #8fb573;
+  --pavement: #e6cfae;
+  --road: #4b4560;
   --title: 'Dela Gothic One', system-ui, sans-serif;
+}
+
+/* Same colours as the first stop of the 3D street, shown while it loads: see scene/palette.js and scene/weather.js */
+[data-weather='snow'] {
+  --sky: #b3d3da;
+  --grass: #f6f9fb;
+  --pavement: #eef2f5;
+}
+
+[data-weather='rain'] {
+  --sky: #92aeb7;
+  --pavement: #b7a88f;
+  --road: #3b3a4b;
 }
 
 *,
@@ -81,15 +97,25 @@ img {
   font: 800 18px Figtree, system-ui, sans-serif;
   text-decoration: none;
   cursor: pointer;
+  box-shadow: 0 5px 0 var(--gold);
+  transition: transform 0.12s, box-shadow 0.12s;
 }
 
 .button:hover {
-  background: #3a3524;
+  transform: translateY(-2px);
+  box-shadow: 0 7px 0 var(--gold);
+}
+
+/* Pressed: the button goes down onto its shadow. */
+.button:active {
+  transform: translateY(5px);
+  box-shadow: 0 0 0 var(--gold);
 }
 
 .button:disabled {
   opacity: 0.6;
   cursor: wait;
+  transform: none;
 }
 
 .logo {
@@ -111,5 +137,9 @@ img {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .button {
+    transition: none;
   }
 }

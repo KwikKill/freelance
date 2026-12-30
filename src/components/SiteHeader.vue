@@ -1,5 +1,6 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { currentStop } from '@/state'
 import LogoMark from './LogoMark.vue'
 
 const open = ref(false)
@@ -8,8 +9,12 @@ const links = [
   ['#vitrine', 'Offres'],
   ['#realisations', 'Réalisations'],
   ['#tarifs', 'Tarifs'],
+  ['#etapes', 'Étapes'],
   ['#questions', 'Questions'],
 ]
+// The three offers share one link.
+const active = computed(() => `#${['boutique', 'sur-mesure'].includes(currentStop.value) ? 'vitrine' : currentStop.value}`)
+const mark = (href) => (href === active.value ? 'location' : undefined)
 </script>
 
 <template>
@@ -19,8 +24,8 @@ const links = [
       {{ open ? 'Fermer' : 'Menu' }}
     </button>
     <nav id="menu" :class="{ open }" aria-label="Navigation principale">
-      <a v-for="[href, name] in links" :key="href" :href="href" @click="open = false">{{ name }}</a>
-      <a class="contact" href="#contact" @click="open = false">Me contacter</a>
+      <a v-for="[href, name] in links" :key="href" :href="href" :aria-current="mark(href)" @click="open = false">{{ name }}</a>
+      <a class="contact" href="#contact" :aria-current="mark('#contact')" @click="open = false">Me contacter</a>
     </nav>
   </header>
 </template>
@@ -73,11 +78,23 @@ nav {
   color: var(--black);
 }
 
+.bar nav [aria-current] {
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 7px;
+}
+
+.bar nav .contact[aria-current] {
+  background: var(--gold);
+  text-decoration: none;
+}
+
 .toggle {
   display: none;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 980px) {
   .toggle {
     display: block;
     min-height: 44px;
