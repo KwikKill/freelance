@@ -98,8 +98,8 @@ export function createBuilder(scene, weather) {
   }
   const cylinder = (parent, top, bottom, h, x, y, z, color, sides = 16) =>
     place(parent, new THREE.Mesh(shared(`${top} ${bottom} ${h} ${sides}`, () => new THREE.CylinderGeometry(top, bottom, h, sides)), paint(color)), x, y + h / 2, z)
-  const ball = (parent, radius, x, y, z, color) =>
-    place(parent, new THREE.Mesh(shared(radius, () => new THREE.IcosahedronGeometry(radius, 2)), paint(color)), x, y, z)
+  const ball = (parent, radius, x, y, z, color, detail = 2) =>
+    place(parent, new THREE.Mesh(shared(`${radius} ${detail}`, () => new THREE.IcosahedronGeometry(radius, detail)), paint(color)), x, y, z)
 
   function sign(parent, text, width, x, y, z, background) {
     const canvas = document.createElement('canvas')
@@ -222,6 +222,7 @@ export function createBuilder(scene, weather) {
       for (let i = 0; i < count; i++) windowWithShutters(g, (i - (count - 1) / 2) * 2.7, 5.1 + floor * 3, shutters)
     }
     g.userData.height = height
+    g.userData.name = name
     return g
   }
 
@@ -229,10 +230,18 @@ export function createBuilder(scene, weather) {
     box(parent, width, 2.5, 0.1, x, 0.55, 3.2, WHITE)
     box(parent, width - 0.25, 2.25, 0.1, x, 0.68, 3.24, shopWindow)
   }
+  const doors = [] // they open: see interiors.js
   const door = (parent, x, color) => {
-    box(parent, 1.4, 3, 0.12, x, 0, 3.2, color)
-    box(parent, 0.9, 1.6, 0.1, x, 1.1, 3.25, glass)
-    ball(parent, 0.08, x + 0.5, 1.1, 3.32, '#f0c419')
+    // The light of the shop, behind the panel. This part does not move: it is the one the pointer looks for.
+    const opening = box(parent, 1.38, 2.98, 0.04, x, 0, 3.17, shopWindow)
+    const panel = new THREE.Group() // hinges on the right, as the bike hides that side
+    panel.position.set(x + 0.7, 0, 3.2)
+    parent.add(panel)
+    box(panel, 1.4, 2.84, 0.12, -0.7, 0.16, 0, color)
+    box(panel, 0.9, 1.6, 0.16, -0.7, 1.1, 0, glass)
+    ball(panel, 0.08, -1.2, 1.1, 0.12, '#f0c419')
+    opening.userData = { shop: parent.userData.name, panel }
+    doors.push(opening)
     box(parent, 1.8, 0.15, 0.8, x, 0, 3.6, '#c9c2b0')
   }
   const awning = (parent, x, width, color) => {
@@ -243,17 +252,6 @@ export function createBuilder(scene, weather) {
     }
   }
 
-  function person(x, z, color, scale = 1) {
-    const g = group(x, 0, z, scale)
-    cylinder(g, 0.2, 0.36, 1.25, 0, 0, 0, color)
-    ball(g, 0.29, 0, 1.5, 0, '#f0c9a4')
-    if (weather === 'rain') {
-      const umbrella = ['#d93a2b', '#d8bb1a', '#2b62b8', '#2f8052'][Math.floor(Math.abs(x)) % 4]
-      cylinder(g, 0.025, 0.025, 1.3, 0.3, 1, 0.1, DARK, 6)
-      place(g, new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.42, 10), paint(umbrella)), 0.3, 2.42, 0.1)
-    }
-    return g
-  }
   function tree(x, z, scale = 1) {
     const g = group(x, 0, z, scale)
     cylinder(g, 0.13, 0.17, 1.9, 0, 0, 0, '#7a5a3c')
@@ -324,5 +322,5 @@ export function createBuilder(scene, weather) {
     return { group: g, pieces }
   }
 
-  return { ground, cobbles, group, box, cylinder, ball, place, paint, house, shopFront, door, awning, person, tree, fir, lamp, lightPool, planter, wheels, medallion, glass, shopWindow, bulb, halo, groundGlow }
+  return { ground, cobbles, group, box, cylinder, ball, place, paint, house, shopFront, door, awning, doors, sign, tree, fir, lamp, lightPool, planter, wheels, medallion, glass, shopWindow, bulb, halo, groundGlow }
 }

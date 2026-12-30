@@ -1,6 +1,6 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { currentStop, messageSent } from '@/state'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { currentStop, insideShop, messageSent } from '@/state'
 import { getWeather } from '@/weather'
 import LogoMark from './LogoMark.vue'
 
@@ -11,6 +11,72 @@ const ready = ref(false) // the street has been drawn once
 let scene = null
 let observer = null
 let unmounted = false
+
+// Hidden extra: a click on the door of a shop leads inside.
+const hidden = ref(false) // black for a moment, between the street and the shop
+const exit = ref(null)
+let moving = false
+let scrollAtDoor = 0
+const wait = (milliseconds) => new Promise((resolve) => { setTimeout(resolve, milliseconds) })
+
+async function enter({ clientX, clientY }) {
+  const door = ready.value && !moving && !insideShop.value && scene.doorAt(clientX, clientY)
+  if (!door) return
+  moving = true
+  scrollAtDoor = scrollY
+  insideShop.value = true
+  scene.approach(door)
+  const prepared = scene.prepare(door).then(() => true, (error) => { console.warn(error) })
+  await wait(450)
+  hidden.value = true
+  const [found] = await Promise.all([prepared, wait(220)])
+  if (unmounted) return
+  if (found) scene.enter(door)
+  else {
+    scene.leave()
+    insideShop.value = false
+  }
+  hidden.value = false
+  moving = false
+  await nextTick()
+  exit.value?.focus({ preventScroll: true })
+}
+
+async function leave() {
+  if (moving || !insideShop.value) return
+  moving = true
+  hidden.value = true
+  await wait(220)
+  if (unmounted) return
+  scene.leave()
+  insideShop.value = false
+  hidden.value = false
+  moving = false
+}
+
+function showDoor({ clientX, clientY, pointerType }) {
+  if (pointerType !== 'mouse' || !ready.value) return
+  const door = insideShop.value ? null : scene.doorAt(clientX, clientY)
+  holder.value.style.cursor = door ? 'pointer' : ''
+  scene.point(door)
+}
+
+function closeDoor() {
+  if (!ready.value) return
+  holder.value.style.cursor = ''
+  scene.point(null)
+}
+
+// Scrolling, the menu and the Escape key also lead back to the street.
+const onScroll = () => { if (Math.abs(scrollY - scrollAtDoor) > 60) leave() }
+const onKey = ({ key }) => { if (key === 'Escape') leave() }
+const onLink = ({ target }) => { if (target.closest?.('a')) leave() }
+watch(insideShop, (inside) => {
+  const change = inside ? addEventListener : removeEventListener
+  change('scroll', onScroll)
+  change('keydown', onKey)
+  change('click', onLink)
+})
 
 onMounted(async () => {
   const sections = [...document.querySelectorAll('.stop')]
@@ -46,13 +112,15 @@ watch(messageSent, (sent) => scene?.postLetter(sent))
 onBeforeUnmount(() => {
   unmounted = true
   observer?.disconnect()
+  insideShop.value = false
   scene?.dispose()
 })
 </script>
 
 <template>
-  <div ref="holder" class="view" :class="{ ready }" aria-hidden="true" />
-  <nav class="plan" aria-label="Plan de la rue">
+  <div ref="holder" class="view" :class="{ ready, hidden, inside: insideShop }" aria-hidden="true" @click="enter" @pointermove="showDoor" @pointerleave="closeDoor" />
+  <button v-if="insideShop && !hidden" ref="exit" class="button exit" type="button" @click="leave">Sortir</button>
+  <nav v-show="!insideShop" class="plan" aria-label="Plan de la rue">
     <a
       v-for="stop in stops"
       :key="stop.id"
@@ -92,6 +160,23 @@ onBeforeUnmount(() => {
 
 .view.ready :deep(canvas) {
   opacity: 1;
+}
+
+.view.inside {
+  background: var(--black);
+}
+
+.view.hidden :deep(canvas) {
+  opacity: 0;
+}
+
+.exit {
+  position: fixed;
+  z-index: 4;
+  bottom: 28px;
+  left: 50%;
+  margin: 0;
+  translate: -50%;
 }
 
 .plan {

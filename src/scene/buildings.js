@@ -1,9 +1,9 @@
 import * as THREE from 'three'
-import esport from '@/assets/projects/esportrecrutement.webp'
-import insalan from '@/assets/projects/insalan.webp'
-import rankup from '@/assets/projects/rankup.webp'
 import { TAU } from './builder'
 import { createBike } from './bike'
+import { createGoods } from './goods'
+import { createPeople } from './people'
+import { hangPicture, PROJECTS } from './pictures'
 import { createSkyline } from './skyline'
 
 // Position of each stop along the street, in the order of the sections in App.vue.
@@ -13,6 +13,7 @@ export const STOPS = [0, 17, 34, 51, 68, 87, 107, 124, 141, 158]
 export function buildStreet(b, scene, weather, onTexture) {
   const [workshopX, cafeX, floristX, groceryX, garageX, galleryX, squareX, siteX, bookshopX, postX] = STOPS
   const { box, cylinder, ball } = b
+  const { flowers, crate, books, car, bricks, plan } = createGoods(b)
 
   // Ground
   b.cobbles(box(scene, 260, 0.3, 9, 70, -0.3, 3.6, b.ground.pavement))
@@ -28,9 +29,11 @@ export function buildStreet(b, scene, weather, onTexture) {
   b.shopFront(workshop, -1.6, 3.8)
   b.door(workshop, 2.4, '#7d1b17')
   b.awning(workshop, -1.6, 4.2, '#d93a2b')
-  box(workshop, 1.7, 1.1, 0.1, -1.9, 1.2, 3.36, '#26313f')
-  box(workshop, 1.5, 0.9, 0.1, -1.9, 1.3, 3.4, '#8fd8ff')
-  box(workshop, 0.9, 0.7, 0.1, -0.3, 1, 3.36, '#f0c419')
+  // Screen showing a real project
+  box(workshop, 2.5, 1.62, 0.08, -1.75, 0.98, 3.44, '#14120d')
+  box(workshop, 0.9, 0.12, 0.3, -1.75, 0.86, 3.44, '#26313f')
+  hangPicture(workshop, PROJECTS[0], 2.34, 1.46, -1.75, 1.79, 3.49, onTexture)
+  box(workshop, 0.6, 0.6, 0.1, -0.08, 1, 3.36, '#f0c419')
   const roof = workshop.userData.height
   // The sign turns around its pole: the disc is 22 units behind the centre of the medallion.
   const roofSign = new THREE.Group()
@@ -73,19 +76,7 @@ export function buildStreet(b, scene, weather, onTexture) {
   b.door(florist, 2.9, '#123f47')
   b.awning(florist, -1.7, 5, '#c2457c')
   const buckets = [[-3.9, 4.5, 0.5, '#e0457b'], [-2.9, 4.8, 0.8, '#f0c419'], [-1.9, 4.5, 0.6, '#ffffff'], [-0.9, 4.8, 0.9, '#8a4fc0'], [0.1, 4.5, 0.5, '#f2762e'], [1.3, 4.6, 0.8, '#d93a2b'], [4.1, 4.4, 1, '#f59ac0']]
-  for (const [x, z, height, color] of buckets) {
-    const bucket = new THREE.Group()
-    bucket.position.set(x, 0, z)
-    florist.add(bucket)
-    cylinder(bucket, 0.36, 0.26, 0.7, 0, 0, 0, '#9aa7ad')
-    for (let i = 0; i < 9; i++) {
-      const angle = i * 2.4
-      const spread = 0.09 + 0.032 * i
-      const top = 0.95 + height * (0.55 + 0.45 * Math.cos(i * 1.7))
-      cylinder(bucket, 0.02, 0.02, top - 0.6, Math.cos(angle) * spread, 0.6, Math.sin(angle) * spread, '#3f8a52', 6)
-      ball(bucket, 0.15, Math.cos(angle) * spread * 1.35, top, Math.sin(angle) * spread * 1.35, i % 4 === 3 ? '#5dab70' : color)
-    }
-  }
+  for (const [x, z, height, color] of buckets) flowers(florist, x, 0, z, height, color)
   ;['#e0457b', '#ffffff', '#f0c419', '#8a4fc0', '#f2762e'].forEach((color, i) => {
     cylinder(florist, 0.2, 0.15, 0.3, -3.4 + i * 0.85, 1.05, 3.45, '#c58f4e')
     ball(florist, 0.26, -3.4 + i * 0.85, 1.55, 3.45, color)
@@ -98,23 +89,13 @@ export function buildStreet(b, scene, weather, onTexture) {
   b.door(grocery, 0.3, '#143d27')
   b.awning(grocery, -2.4, 4.2, '#2f8052')
   b.awning(grocery, 2.9, 3.4, '#2f8052')
-  for (const [color, x] of [['#d93a2b', -3.7], ['#f08a24', -2.4], ['#8fbf3f', -1.1], ['#8a3d74', 2.2], ['#f0c419', 3.5]]) {
-    box(grocery, 1.15, 0.5, 0.8, x, 0.35, 4.4, '#c58f4e').rotation.x = 0.25
-    for (let i = 0; i < 8; i++) {
-      const front = i > 3
-      ball(grocery, 0.17, x - 0.4 + (i % 4) * 0.27, front ? 0.83 : 0.95, front ? 4.57 : 4.25, color)
-    }
-  }
+  for (const [color, x] of [['#d93a2b', -3.7], ['#f08a24', -2.4], ['#8fbf3f', -1.1], ['#8a3d74', 2.2], ['#f0c419', 3.5]]) crate(grocery, x, 0.35, 4.4, color)
 
   // Garage
   const garage = b.house(garageX, { width: 10.5, floors: 1, wall: '#dbe6f3', name: 'GARAGE', front: '#1c468a', shutters: '#2b62b8', timber: '#3d5f94' })
   for (let i = 0; i < 6; i++) box(garage, 5.4, 0.38, 0.12, -2, 0.6 + i * 0.44, 3.3, i % 2 ? '#c9d3df' : '#e8eef5')
   b.door(garage, 3.4, '#12305f')
-  const car = b.group(garageX - 2, 0, 6.2)
-  box(car, 4, 0.8, 1.9, 0, 0.45, 0, '#d93a2b')
-  box(car, 2.2, 0.75, 1.7, -0.2, 1.25, 0, '#ffffff')
-  box(car, 1.9, 0.55, 1.75, -0.2, 1.33, 0, b.glass)
-  b.wheels(car, [-1.2, 1.2], 0.42)
+  car(b.group(garageX - 2, 0, 6.2))
   const gear = b.group(garageX + 3.3, garage.userData.height + 1.6, 2)
   const hub = cylinder(gear, 1, 1, 0.4, 0, 0, 0, '#f0c419', 24)
   hub.rotation.x = Math.PI / 2
@@ -128,29 +109,11 @@ export function buildStreet(b, scene, weather, onTexture) {
 
   // Gallery, with the real projects in the windows
   const gallery = b.house(galleryX, { width: 14, floors: 1, wall: '#f3dfec', name: 'GALERIE', front: '#5e2850', shutters: '#8a3d74', timber: '#7d4a6e' })
-  const loader = new THREE.TextureLoader()
-  ;[esport, insalan, rankup].forEach((url, i) => {
-    const x = -4.5 + i * 4.5
-    const [width, height] = [3.7, 2.35]
-    box(gallery, 4, 2.65, 0.12, x, 0.5, 3.22, '#fffaf0')
-    const picture = new THREE.Mesh(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial())
-    picture.position.set(x, 1.83, 3.31)
-    gallery.add(picture)
-    loader.load(url, (map) => {
-      // Same framing as object-fit: cover, aligned to the top
-      const ratio = map.image.width / map.image.height / (width / height)
-      if (ratio > 1) {
-        map.repeat.x = 1 / ratio
-        map.offset.x = (1 - 1 / ratio) / 2
-      } else {
-        map.repeat.y = ratio
-        map.offset.y = 1 - ratio
-      }
-      map.colorSpace = THREE.SRGBColorSpace
-      picture.material.map = map
-      picture.material.needsUpdate = true
-      onTexture()
-    })
+  b.door(gallery, 5.6, '#3b1832')
+  PROJECTS.forEach((url, i) => {
+    const x = -4.95 + i * 3.8
+    box(gallery, 3.6, 2.45, 0.12, x, 0.6, 3.22, '#fffaf0')
+    hangPicture(gallery, url, 3.3, 2.15, x, 1.83, 3.31, onTexture)
   })
 
   // Square
@@ -174,25 +137,14 @@ export function buildStreet(b, scene, weather, onTexture) {
     cylinder(site, 0.05, 0.22, 0.7, x, 0.06, z, '#f2762e')
     cylinder(site, 0.12, 0.16, 0.16, x, 0.33, z, '#ffffff')
   }
-  for (let row = 0; row < 3; row++) {
-    for (let i = 0; i < 4 - row; i++) box(site, 0.42, 0.24, 0.5, -2.3 + i * 0.45 + row * 0.22, row * 0.25, 5.2, row % 2 ? '#c8603f' : '#b4593c')
-  }
-  // The plan of the house, in the window
-  box(site, 1.9, 1.3, 0.05, -1.9, 1.1, 3.32, '#2b62b8')
-  for (const [w, h, x, y] of [[1.3, 0.05, 0, 0.25], [1.3, 0.05, 0, 0.8], [0.05, 0.6, -0.63, 0.25], [0.05, 0.6, 0.63, 0.25], [0.05, 0.6, 0.1, 0.25]]) box(site, w, h, 0.03, -1.9 + x, 1.1 + y, 3.36, '#ffffff')
+  bricks(site, -2.3, 0, 5.2)
+  plan(site, -1.9, 1.1, 3.32)
 
   // Bookshop
   const bookshop = b.house(bookshopX, { width: 9, floors: 1, wall: '#efe6d6', name: 'LIBRAIRIE', front: '#4a3f86', shutters: '#4a3f86', timber: '#54488a' })
   b.shopFront(bookshop, -1.9, 4.6)
   b.door(bookshop, 2.8, '#2a2353')
-  const covers = ['#d93a2b', '#2b62b8', '#f0c419', '#2f8052', '#c2457c', '#fffaf0']
-  for (let shelf = 0; shelf < 2; shelf++) {
-    box(bookshop, 4.2, 0.08, 0.35, -1.9, 1 + shelf * 1.05, 3.42, '#7a5a3c')
-    for (let i = 0; i < 17; i++) {
-      const height = 0.55 + (0.25 * ((i * 7 + shelf * 3) % 5)) / 5
-      box(bookshop, 0.18, height, 0.28, -3.8 + i * 0.235, 1.08 + shelf * 1.05, 3.42, covers[(i * 5 + shelf) % 6])
-    }
-  }
+  for (const shelf of [0, 1]) books(bookshop, -1.9, 1 + shelf * 1.05, 3.42, 4.2, shelf)
   box(bookshop, 1.5, 0.9, 0.7, 1.1, 0, 4.6, '#a5653b')
   for (let i = 0; i < 6; i++) box(bookshop, 0.17, 0.45, 0.5, 0.55 + i * 0.22, 0.85, 4.6, ['#d93a2b', '#fffaf0', '#2b62b8'][i % 3])
 
@@ -228,19 +180,16 @@ export function buildStreet(b, scene, weather, onTexture) {
   for (const x of [-9, 8.4, 26, 43, 60, 76.4, 133, 150, 167]) b.tree(x, 0.6, 1.25)
   for (const [x, color] of [[4.6, '#d93a2b'], [56.6, '#f08fb4'], [78.5, '#f0c419'], [163, '#d93a2b']]) b.planter(x, 4.6, color)
   // The cyclist stops right of each door, so nobody stands there
+  // On the left, or in the gaps between the windows of the gallery, so that the projects stay visible
+  const person = createPeople(b, weather === 'rain')
   const people = [
-    [0.6, 6.2, '#2b62b8'], [13, 5.9, '#26313f'], [15.6, 5.6, '#d93a2b'], [30.2, 6.4, '#8a3d74'], [31.3, 6.6, '#2f8052', 0.75],
-    [35, 6, '#2b62b8'], [53.8, 6.4, '#c9702b'], [63.2, 6.2, '#26313f'], [84, 6.1, '#2f8052'], [86.4, 6.3, '#d93a2b'],
-    [87.4, 6.4, '#f08a24', 0.72], [104.4, 6.6, '#2b62b8'], [111.6, 6, '#8a3d74'], [140.4, 6, '#c2457c'], [157.9, 6, '#2f8052'],
-  ].map((args) => b.person(...args))
-  // Two builders with a helmet, one on the ground and one on the scaffolding
-  for (const [x, y, z] of [[-0.6, 0, 6.2], [-2.7, 4.62, 4]]) {
-    const builder = b.person(0, 0, '#f2762e')
-    const helmet = ball(builder, 0.31, 0, 1.6, 0, '#f0c419')
-    helmet.scale.y = 0.75
-    b.group(siteX + x, y, z).add(builder)
-    people.push(builder)
-  }
+    [workshopX + 0.6, 6.2, '#2b62b8'], [cafeX - 4, 5.9, '#26313f'], [cafeX - 1.4, 6.9, 'waiter'], [floristX - 3.8, 6.4, '#8a3d74'], [floristX - 2.7, 6.6, '#d8bb1a', 0.75],
+    [floristX + 0.95, 6.3, 'florist'], [groceryX - 3, 6.4, '#c9702b'], [groceryX + 0.9, 6, 'grocer'], [garageX - 4.8, 6.2, '#26313f'], [garageX + 0.9, 6.3, 'mechanic'],
+    [galleryX - 6.9, 6.1, '#2f8052'], [galleryX - 3.3, 6.3, '#d93a2b'], [galleryX - 2.7, 6.4, '#f08a24', 0.72], [squareX - 2.6, 6.6, '#2b62b8'], [squareX + 4.6, 6, '#8a3d74'],
+    [siteX - 0.6, 6.2, 'builder'], [bookshopX - 0.6, 6, '#c2457c'], [postX - 0.1, 6, 'postman'],
+  ].map((args) => person(scene, ...args))
+  // On the scaffolding
+  people.push(person(b.group(siteX - 2.7, 4.62, 4), 0, 0, 'builder'))
 
   const cloudPaint = new THREE.MeshLambertMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.18 })
   const clouds = Array.from({ length: 15 }, (_, i) => {

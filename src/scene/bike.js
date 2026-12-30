@@ -2,7 +2,6 @@ import * as THREE from 'three'
 import { LOGO_PIECES, toSvgPath } from './logo'
 
 const UP = new THREE.Vector3(0, 1, 0)
-const BESIDE = 3.3 // where the bike waits, right of the middle of the building
 const FLIGHT = 1.3 // seconds in the air
 const PAUSE = 1.1 // seconds between two throws
 const clamp = (x) => Math.max(0, Math.min(1, x))
@@ -12,7 +11,7 @@ const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x))
 // `shops` holds the position of each shop along the street.
 export function createBike(b, scene, shops) {
   const { box, ball, place, paint } = b
-  const bike = b.group(BESIDE, 0, 7.4, 1.15)
+  const bike = b.group(0, 0, 7.4, 1.15)
   const point = (x, y, z = 0) => new THREE.Vector3(x, y, z)
 
   // A tube between two points, which can move later
@@ -124,9 +123,9 @@ export function createBike(b, scene, shops) {
   pedal(0)
   moveArm(1)
 
-  // `target` is the position of the visit along the street
-  return function update(target, time, delta, still) {
-    const goal = target + BESIDE
+  // `target` is the position of the visit along the street, `beside` how far to its right the bike waits
+  return function update(target, beside, time, delta, still) {
+    const goal = target + beside
     if (still) {
       bike.position.x = goal
       visits.forEach((visit) => visit.flyers.forEach(land))
@@ -148,7 +147,7 @@ export function createBike(b, scene, shops) {
 
     let sinceThrow = 1
     for (const visit of visits) {
-      const away = Math.abs(goal - BESIDE - visit.x)
+      const away = Math.abs(target - visit.x)
       if (away > 12) {
         // Out of sight: ready for the next visit
         visit.start = null

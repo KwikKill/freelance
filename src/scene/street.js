@@ -7,6 +7,7 @@ import { createPrecipitation, LIGHT } from './weather'
 
 const MOBILE = 820 // same breakpoint as the panels
 const TALL = [0, 1, 0, 1, 0, 0, 0, 0, 0, 0] // stops whose building has two floors: the camera steps back
+const GALLERY = 5 // wide building: the camera steps back and moves, to show the three projects beside the panel
 const clamp = (x) => Math.max(0, Math.min(1, x))
 const mix = (a, b, t) => a + (b - a) * t
 const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x))
@@ -75,6 +76,10 @@ export async function createStreet(holder, sections, weather) {
 
   let letterSent = false
   let posted = 0 // 0: the letter floats above the mailbox, 1: it is inside
+  let approach = null // the door the visitor clicked
+  let interior = null // the shop the visitor is in
+  let pointed = null // the door under the pointer
+  const interiors = new Map()
   let position = scrollPosition()
   let lastTime = 0
   let size = ''
@@ -85,6 +90,18 @@ export async function createStreet(holder, sections, weather) {
     const time = still ? 0 : milliseconds / 1000
     const delta = Math.min(0.05, time - lastTime) // seconds since the last frame
     lastTime = time
+    const width = holder.clientWidth || 1
+    const height = holder.clientHeight || 1
+    if (size !== `${width}x${height}`) {
+      size = `${width}x${height}`
+      renderer.setSize(width, height, false)
+    }
+    if (interior) {
+      interior.update(width, height, time)
+      renderer.render(interior.scene, interior.camera)
+      if (!still) requestDraw()
+      return
+    }
     const target = scrollPosition()
     position = still ? Math.round(target) : mix(position, target, 0.09)
 
@@ -111,21 +128,24 @@ export async function createStreet(holder, sections, weather) {
     street.stars.material.opacity = weather === 'clear' ? night : 0
 
     // Camera: the building sits right of the panel, or above it on phones
-    const width = holder.clientWidth || 1
-    const height = holder.clientHeight || 1
-    if (size !== `${width}x${height}`) {
-      size = `${width}x${height}`
-      renderer.setSize(width, height, false)
-    }
     const mobile = width <= MOBILE
     const start = Math.max(0, 1 - position)
     const tall = mix(TALL[from], TALL[from + 1], t)
+    const gallery = Math.max(0, 1 - Math.abs(position - GALLERY))
     const hop = Math.sin(Math.PI * t) * 3.2
     camera.aspect = width / height
-    camera.position.set(x + (mobile ? 0 : 0.6), 5.6 + hop * 0.25, (mobile ? Math.max(27, 21 / camera.aspect) : 27) + hop + (mobile ? 3 : 6) * start + 7.5 * tall)
+    camera.position.set(x + (mobile ? 0 : 0.6), 5.6 + hop * 0.25, (mobile ? Math.max(27, 21 / camera.aspect) : 27) + hop + (mobile ? 3 : 6) * start + 7.5 * tall + 8 * gallery)
     camera.lookAt(x, 5 + 2 * start + (mobile ? 3.9 : 1.4) * tall, 0)
-    camera.setViewOffset(width, height, mobile ? 0 : -width * 0.215, mobile ? height * 0.26 : 0, width, height)
+    camera.setViewOffset(width, height, mobile ? 0 : -width * (0.215 + 0.035 * gallery), mobile ? height * 0.26 : 0, width, height)
 
+    if (approach) {
+      // Towards the door, before going in
+      approach.progress = still ? 1 : Math.min(1, approach.progress + delta / 0.6)
+      const near = smooth(approach.progress)
+      camera.position.lerp(new THREE.Vector3(approach.door.x, 2.2, 8), near * 0.85)
+      camera.lookAt(new THREE.Vector3(x, 5, 0).lerp(approach.door, near))
+      camera.setViewOffset(width, height, camera.view.offsetX * (1 - near), camera.view.offsetY * (1 - near), width, height)
+    }
     moveSky(camera, position, night, mobile)
 
     // Street life
@@ -135,12 +155,17 @@ export async function createStreet(holder, sections, weather) {
     street.squareLogo.group.rotation.y = Math.sin(time * 0.4) * 0.6
     street.gear.rotation.z = time * 0.5
     moveRain(x, time)
-    street.rideAlong(x, time, delta, still)
+    street.rideAlong(x, 3.3 + 1.4 * gallery, time, delta, still)
     street.people.forEach((person, i) => {
-      person.position.y = Math.abs(Math.sin(time * 2.4 + i * 1.7)) * 0.13
+      person.position.y = Math.abs(Math.sin(time * 2.4 + i * 1.7)) * 0.05
       person.rotation.y = Math.sin(time * 0.6 + i) * 0.5
     })
     street.clouds.forEach((cloud, i) => { cloud.position.x = -22 + i * 13 + Math.sin(time * 0.08 + i) * 3 })
+    for (const door of builder.doors) {
+      const open = approach?.shop === door.userData.shop ? 1.35 : door === pointed ? 0.7 : 0
+      const { rotation } = door.userData.panel
+      rotation.y = still ? open : mix(rotation.y, open, 1 - Math.exp(-delta * 9))
+    }
     // The letter floats, then lies flat in front of the slot and slides in once the form is sent.
     posted = letterSent ? (still ? 1 : Math.min(1, posted + delta / 2.4)) : 0
     const down = smooth(posted / 0.55)
@@ -153,6 +178,7 @@ export async function createStreet(holder, sections, weather) {
     if (!still) requestDraw()
   }
 
+  const raycaster = new THREE.Raycaster()
   const events = new AbortController()
   const options = { passive: true, signal: events.signal }
   addEventListener('scroll', requestDraw, options)
@@ -169,14 +195,53 @@ export async function createStreet(holder, sections, weather) {
       letterSent = sent
       requestDraw()
     },
+    // Door under a point of the screen
+    doorAt(clientX, clientY) {
+      const { left, top, width, height } = holder.getBoundingClientRect()
+      raycaster.setFromCamera(new THREE.Vector2(((clientX - left) / width) * 2 - 1, 1 - ((clientY - top) / height) * 2), camera)
+      return raycaster.intersectObjects(builder.doors, false)[0]?.object ?? null
+    },
+    // The door under the pointer stays ajar
+    point(door) {
+      if (door === pointed) return
+      pointed = door
+      requestDraw()
+    },
+    approach(door) {
+      approach = { shop: door.userData.shop, door: door.getWorldPosition(new THREE.Vector3()), progress: 0 }
+      requestDraw()
+    },
+    // Builds the shop at the first visit
+    async prepare(door) {
+      const { shop } = door.userData
+      if (interiors.has(shop)) return
+      const { createInterior } = await import('./interiors')
+      const room = createInterior(builder, shop, requestDraw)
+      room.update(holder.clientWidth || 1, holder.clientHeight || 1, 0)
+      await renderer.compileAsync(room.scene, room.camera)
+      interiors.set(shop, room)
+    },
+    enter(door) {
+      interior = interiors.get(door.userData.shop)
+      builder.bulb.emissiveIntensity = 1
+      requestDraw()
+    },
+    leave() {
+      interior = approach = pointed = null
+      requestDraw()
+    },
     dispose() {
       events.abort()
       cancelAnimationFrame(frame)
-      scene.traverse((object) => {
-        object.geometry?.dispose()
-        object.material?.map?.dispose()
-        object.material?.dispose()
-      })
+      for (const { scene: part } of [{ scene }, ...interiors.values()]) {
+        part.traverse((object) => {
+          object.geometry?.dispose()
+          for (const material of [object.material ?? []].flat()) {
+            material.map?.dispose()
+            material.dispose()
+          }
+        })
+      }
       renderer.dispose()
       renderer.domElement.remove()
     },

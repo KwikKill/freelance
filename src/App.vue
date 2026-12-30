@@ -7,6 +7,7 @@ import StreetView from '@/components/StreetView.vue'
 import esport from '@/assets/projects/esportrecrutement.webp'
 import insalan from '@/assets/projects/insalan.webp'
 import rankup from '@/assets/projects/rankup.webp'
+import { insideShop } from '@/state'
 
 const projects = [
   { name: 'EsportRecrutement.fr', image: esport, link: 'https://esportrecrutement.fr', text: 'Site client. Plateforme de recrutement esport : annonces, annuaire, blog, paiement et administration.' },
@@ -42,7 +43,7 @@ const questions = [
 <template>
   <SiteHeader />
   <!-- The street has one building per stop, in the same order: see scene/street.js. -->
-  <main>
+  <main :class="{ away: insideShop }">
     <StreetStop id="accueil" label="Accueil" color="#d93a2b">
       <h1>Soyez visible sur internet</h1>
       <p>Gabriel Blaisot, développeur web freelance à Rennes. Je crée des sites vitrines, des boutiques en ligne et des applications sur mesure.</p>
@@ -163,7 +164,7 @@ const questions = [
       </ContactForm>
     </StreetStop>
   </main>
-  <footer>
+  <footer :class="{ away: insideShop }">
     <b>© {{ new Date().getFullYear() }} Gabriel Blaisot, développeur web à Rennes</b>
     <a href="mailto:gabriel@blaisot.org">gabriel@blaisot.org</a>
     <a href="https://www.linkedin.com/in/gabriel-blaisot-a89480233/" target="_blank" rel="noopener">LinkedIn</a>
@@ -179,6 +180,12 @@ main {
   position: relative;
   z-index: 2;
   pointer-events: none;
+  transition: opacity 0.25s, visibility 0.25s;
+}
+
+.away {
+  visibility: hidden;
+  opacity: 0;
 }
 
 .secondary {
