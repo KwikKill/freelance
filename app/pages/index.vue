@@ -168,8 +168,8 @@ const questions = [
     <b>© {{ new Date().getFullYear() }} Gabriel Blaisot, développeur web à Rennes</b>
     <a href="mailto:gabriel@blaisot.org">gabriel@blaisot.org</a>
     <a href="https://www.linkedin.com/in/gabriel-blaisot-a89480233/" target="_blank" rel="noopener">LinkedIn</a>
-    <a href="/mentions-legales.html">Mentions légales</a>
-    <a href="/confidentialite.html">Confidentialité</a>
+    <NuxtLink to="/mentions-legales">Mentions légales</NuxtLink>
+    <NuxtLink to="/confidentialite">Confidentialité</NuxtLink>
     <a class="github" href="https://github.com/KwikKill" target="_blank" rel="noopener">Code sur GitHub</a>
   </footer>
   <StreetView />

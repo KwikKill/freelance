@@ -243,6 +243,7 @@ export async function createStreet(holder, sections, weather) {
         })
       }
       renderer.dispose()
+      renderer.forceContextLoss() // browsers only allow about 16 at once
       renderer.domElement.remove()
     },
   }

@@ -1,3 +1,16 @@
+<!-- Page of text: legal notice and privacy. -->
+<template>
+  <main>
+    <NuxtLink class="home" to="/"><img src="/icon.svg" alt="" width="46" height="46">Retour au site</NuxtLink>
+    <div class="sheet">
+      <div class="text">
+        <slot />
+      </div>
+    </div>
+  </main>
+</template>
+
+<style scoped>
 main {
   max-width: 760px;
   margin: 0 auto;
@@ -36,29 +49,30 @@ main {
   padding: 28px clamp(20px, 5vw, 40px) 36px;
 }
 
-.text h1 {
+.text :deep(h1) {
   font-size: clamp(30px, 5vw, 44px);
 }
 
-.text h2 {
+.text :deep(h2) {
   margin-top: 32px;
   font-size: 24px;
 }
 
-.text p {
+.text :deep(p) {
   margin-top: 10px;
 }
 
-.text ul {
+.text :deep(ul) {
   margin: 10px 0 0;
   padding-left: 22px;
 }
 
-.text li {
+.text :deep(li) {
   margin-top: 8px;
 }
 
-.text .date {
+.text :deep(.date) {
   margin-top: 32px;
   font-size: 16px;
 }
+</style>

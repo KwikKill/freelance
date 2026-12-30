@@ -6,7 +6,7 @@ import { createPeople } from './people'
 import { hangPicture, PROJECTS } from './pictures'
 import { createSkyline } from './skyline'
 
-// Position of each stop along the street, in the order of the sections in App.vue.
+// Position of each stop along the street, in the order of the sections in pages/index.vue.
 export const STOPS = [0, 17, 34, 51, 68, 87, 107, 124, 141, 158]
 
 // Builds the whole street and returns the parts that move.

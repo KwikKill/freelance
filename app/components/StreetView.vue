@@ -120,7 +120,7 @@ onBeforeUnmount(() => {
 <template>
   <div ref="holder" class="view" :class="{ ready, hidden, inside: insideShop }" aria-hidden="true" @click="enter" @pointermove="showDoor" @pointerleave="closeDoor" />
   <button v-if="insideShop && !hidden" ref="exit" class="button exit" type="button" @click="leave">Sortir</button>
-  <nav v-show="!insideShop" class="plan" aria-label="Plan de la rue">
+  <nav v-show="stops.length && !insideShop" class="plan" aria-label="Plan de la rue">
     <a
       v-for="stop in stops"
       :key="stop.id"

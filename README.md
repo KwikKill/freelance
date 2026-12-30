@@ -1,29 +1,13 @@
-# rpg
+# Freelance
 
-This template should help get you started developing with Vue 3 in Vite.
+Website of Gabriel Blaisot, freelance web developer, made with Nuxt and Three.js.
 
-## Recommended IDE Setup
-
-[VSCode](https://code.visualstudio.com/) + [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
+- `app/pages`: the street (home), the legal notice and the privacy page
+- `app/scene`: the 3D street, loaded after the text
+- `nuxt.config.ts`: metadata, analytics and weather preview
 
 ```sh
 npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
-npm run dev
-```
-
-### Compile and Minify for Production
-
-```sh
-npm run build
+npm run dev       # http://localhost:5173
+npm run generate  # static pages in .output/public
 ```

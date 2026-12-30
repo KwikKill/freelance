@@ -1,5 +1,5 @@
 // Weather of the street: 'snow' all December, 'rain' when it rains in Rennes, otherwise 'clear'.
-// The month and the previews are read in index.html, before the first paint.
+// The month and the previews are read in nuxt.config.ts, before the first paint.
 // No three.js here: the forecast is read while the 3D script loads.
 export async function getWeather() {
   const { dataset } = document.documentElement

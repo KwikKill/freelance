@@ -1,17 +1,15 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue'
-import { messageSent, projectType } from '@/state'
+import { draft, messageSent, projectType } from '@/state'
 
 const ENDPOINT = 'https://formspree.io/f/meogbwkq'
 const status = ref('idle') // idle | sending | error
-const email = ref('')
-const sentType = ref('')
 const confirmation = ref(null)
 
 // What the visitor can gather before the answer.
 const toPrepare = computed(() => {
-  if (sentType.value === 'custom') return ['Les étapes du travail à simplifier', 'Les outils que vous utilisez déjà', 'Le nombre de personnes concernées']
-  const last = sentType.value === 'ecommerce' ? 'La liste de vos produits, même incomplète' : 'Deux ou trois sites qui vous plaisent'
+  if (draft.sentType === 'custom') return ['Les étapes du travail à simplifier', 'Les outils que vous utilisez déjà', 'Le nombre de personnes concernées']
+  const last = draft.sentType === 'ecommerce' ? 'La liste de vos produits, même incomplète' : 'Deux ou trois sites qui vous plaisent'
   return ['Votre logo, si vous en avez un', 'Quelques photos de votre activité', last]
 })
 
@@ -25,7 +23,7 @@ async function send(event) {
       headers: { Accept: 'application/json' },
     })
     if (!response.ok) throw new Error(`Formspree answered ${response.status}`)
-    sentType.value = projectType.value
+    Object.assign(draft, { name: '', message: '', sentType: projectType.value })
     projectType.value = 'vitrine'
     status.value = 'idle'
     messageSent.value = true
@@ -43,7 +41,7 @@ async function send(event) {
   <div v-if="messageSent" ref="confirmation" class="sent" tabindex="-1">
     <span class="check" aria-hidden="true" />
     <h2>Message envoyé</h2>
-    <p>Merci ! Je vous réponds à <b>{{ email }}</b> dans les plus brefs délais.</p>
+    <p>Merci ! Je vous réponds à <b>{{ draft.email }}</b> dans les plus brefs délais.</p>
     <p>En attendant, vous pouvez préparer :</p>
     <ul>
       <li v-for="item in toPrepare" :key="item">{{ item }}</li>
@@ -55,8 +53,8 @@ async function send(event) {
   </div>
   <slot v-else />
   <form v-if="!messageSent" :action="ENDPOINT" method="POST" @submit.prevent="send">
-    <label>Nom<input name="name" autocomplete="name" required></label>
-    <label>E-mail<input v-model="email" name="email" type="email" autocomplete="email" required></label>
+    <label>Nom<input v-model="draft.name" name="name" autocomplete="name" required></label>
+    <label>E-mail<input v-model="draft.email" name="email" type="email" autocomplete="email" required></label>
     <label class="full">Type de projet
       <select v-model="projectType" name="projectType">
         <option value="vitrine">Site vitrine</option>
@@ -65,7 +63,7 @@ async function send(event) {
         <option value="autre">Autre</option>
       </select>
     </label>
-    <label class="full">Message<textarea name="message" rows="3" required /></label>
+    <label class="full">Message<textarea v-model="draft.message" name="message" rows="3" required /></label>
     <!-- Trap for spam robots: Formspree drops the messages that fill this field. -->
     <input class="trap" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true">
     <button class="button full" :disabled="status === 'sending'">
@@ -79,7 +77,7 @@ async function send(event) {
     </div>
     <p class="full privacy">
       Vos données servent à vous répondre et passent par Formspree, aux États-Unis.
-      <a href="/confidentialite.html">Confidentialité</a>
+      <NuxtLink to="/confidentialite">Confidentialité</NuxtLink>
     </p>
   </form>
 </template>
