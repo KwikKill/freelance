@@ -206,6 +206,8 @@ onBeforeUnmount(() => {
 
 .plan a:hover {
   background: #3a3524;
+  color: #fff;
+  box-shadow: inset 0 0 0 2px var(--gold);
 }
 
 .plan [aria-current] {
