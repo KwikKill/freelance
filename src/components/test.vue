@@ -49,7 +49,7 @@
             <div class="text-cyan-400 text-4xl mb-4">🌐</div>
             <h3 class="text-2xl font-bold mb-4 text-cyan-400">Site Vitrine</h3>
           </div>
-          <div class="text-3xl font-bold mb-4">À partir de <span class="text-cyan-400">300€</span></div>
+          <div class="text-3xl font-bold mb-4">À partir de <span class="text-cyan-400">500€</span></div>
           <p class="text-gray-300 mb-6">
             Parfait pour les petites entreprises souhaitant une présence en ligne professionnelle et moderne.
           </p>
@@ -76,7 +76,7 @@
             <div class="text-purple-400 text-4xl mb-4">🛒</div>
             <h3 class="text-2xl font-bold mb-4 text-purple-400">Site E-commerce</h3>
           </div>
-          <div class="text-3xl font-bold mb-4">À partir de <span class="text-purple-400">650€</span></div>
+          <div class="text-3xl font-bold mb-4">À partir de <span class="text-purple-400">1000€</span></div>
           <p class="text-gray-300 mb-6">
             Solution WooCommerce complète pour vendre vos produits en ligne efficacement.
           </p>
